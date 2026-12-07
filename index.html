@@ -111,6 +111,10 @@ nav.toc a{background:var(--green-l);color:var(--ink);text-decoration:none;border
 .flash .frow .fd{font-weight:800;color:#b91c1c;font-size:.9rem;line-height:1.5}
 @media(prefers-color-scheme:dark){.flash .frow .fd{color:#fca5a5}}
 .flash .frow h4{margin:0 0 2px;font-size:1rem;display:inline}
+.flash .frow .fhead2{cursor:pointer}
+.flash .frow .fchev{display:inline-block;margin-left:8px;color:var(--sub);font-size:.8rem;transition:transform .15s}
+.flash .frow.closed .fchev{transform:rotate(-90deg)}
+.flash .frow.closed .fbody2{display:none}
 .flash .frow p{margin:2px 0 0;font-size:.9rem;color:var(--sub)}
 .flash .ftag{display:inline-block;font-size:.72rem;font-weight:700;border-radius:999px;padding:1px 10px;margin-right:8px;vertical-align:.15em;background:var(--green-l);color:var(--green)}
 .flash .ftag.soon{background:var(--amber);color:#92400e;border:1px solid var(--amber-b)}
@@ -445,8 +449,8 @@ function renderFlash(s){
   el('flashStatus').textContent=flashStatusText();
   var now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   el('flashBox').classList.toggle('live-now',today>=new Date(2026,11,14)&&today<=new Date(2026,11,16));
-  el('flashList').innerHTML=s.flash.items.map(function(it){
-    return '<div class="frow"><div class="fd">'+it.d+'</div><div><span class="ftag '+it.cls+'">'+it.tag+'</span><h4>'+it.t+'</h4><p>'+it.p+'</p>'+renderChat(it.chat)+'</div></div>';
+  el('flashList').innerHTML=s.flash.items.map(function(it,idx){
+    return '<div class="frow'+(idx===0?'':' closed')+'"><div class="fd">'+it.d+'</div><div><div class="fhead2" role="button" tabindex="0" aria-label="開閉" onclick="this.closest(\'.frow\').classList.toggle(\'closed\')"><span class="ftag '+it.cls+'">'+it.tag+'</span><h4>'+it.t+'</h4><span class="fchev">▾</span></div><div class="fbody2"><p>'+it.p+'</p>'+renderChat(it.chat)+'</div></div></div>';
   }).join('');
 }
 function render(){
