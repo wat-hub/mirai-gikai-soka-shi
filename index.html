@@ -32,6 +32,8 @@ a{color:var(--green)} @media(prefers-color-scheme:dark){a{color:#8fd79f}}
 .live[hidden]{display:none}
 .live.on{border-color:#fca5a5;background:rgba(120,20,20,.5)}
 .live .dot{width:10px;height:10px;border-radius:50%;background:#f87171;flex:none;animation:pulse 1.6s ease-in-out infinite}
+.live a.live-link{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.live a.live-link:hover span:last-child{text-decoration:underline}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
 @media (prefers-reduced-motion: reduce){.live .dot{animation:none}}
 .bar{background:var(--card);border-bottom:3px solid #eab308;padding:12px 16px;position:sticky;top:0;z-index:5}
@@ -297,7 +299,6 @@ footer li{margin:4px 0}
     <div class="fhead"><span class="fdot"></span><b>速報</b><span id="flashSession"></span></div>
     <div class="fbody">
       <p class="fstatus" id="flashStatus"></p>
-      <p class="flead" id="flashLead"></p>
       <div id="flashList"></div>
     </div>
   </div>
@@ -441,7 +442,6 @@ function renderFlash(s){
   wrap.style.display='';el('flashEmpty').hidden=true;
   el('flashSession').textContent='― '+s.flash.name;
   el('flashStatus').textContent=flashStatusText();
-  el('flashLead').textContent=s.flash.lead;
   var now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   el('flashBox').classList.toggle('live-now',today>=new Date(2026,11,14)&&today<=new Date(2026,11,16));
   el('flashList').innerHTML=s.flash.items.map(function(it){
@@ -670,7 +670,7 @@ function updateLiveStatus(){
   if(curS){
     var left=Math.round((curS.en-today)/86400000);
     box.className='live on';
-    box.innerHTML='<span class="dot"></span><span><b>議会開催中</b> ― '+curS.s.name+'（会期：'+fmtD(curS.st)+'〜'+fmtD(curS.en)+'）'+(left===0?'・本日が最終日（閉会日）です':'・閉会まであと'+left+'日')+'</span>';
+    box.innerHTML='<a class="live-link" href="#flash" onclick="openFlash();return false;"><span class="dot"></span><span><b>議会開催中</b> ― '+curS.s.name+'（会期：'+fmtD(curS.st)+'〜'+fmtD(curS.en)+'）'+(left===0?'・本日が最終日（閉会日）です':'・閉会まであと'+left+'日')+' ― ⚡速報はこちら ›</span></a>';
   }else if(nextS){
     var wait=Math.round((nextS.st-today)/86400000);
     box.className='live';
