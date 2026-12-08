@@ -111,6 +111,9 @@ nav.toc a{background:var(--green-l);color:var(--ink);text-decoration:none;border
 .flash .frow .fd{font-weight:800;color:#b91c1c;font-size:.9rem;line-height:1.5}
 @media(prefers-color-scheme:dark){.flash .frow .fd{color:#fca5a5}}
 .flash .frow h4{margin:0 0 2px;font-size:1rem;display:inline}
+.chat .tm{font-size:.72rem;color:var(--sub);font-weight:400;margin-left:6px}
+@keyframes newflash{0%{background:#fde68a}100%{background:transparent}}
+.msg.newmsg .bubble{animation:newflash 2.4s ease-out 2}
 .flash .frow .fhead2{cursor:pointer}
 .flash .frow .fchev{display:inline-block;margin-left:8px;color:var(--sub);font-size:.8rem;transition:transform .15s}
 .flash .frow.closed .fchev{transform:rotate(-90deg)}
@@ -436,13 +439,14 @@ function chatMsg(heading,text,side){
   var nm=speakerName(heading,side==='q'?'質問':'答弁');
   return '<div class="msg m'+side+' sp'+spIndex(nm)+'"><div class="av" aria-hidden="true">'+nm.charAt(0)+'</div><div class="bubble"><span class="who">'+heading+'</span>'+text+'</div></div>';
 }
-function renderChat(chat){
+function renderChat(chat,newFrom){
   if(!chat||!chat.length)return '';
   var seen={},legend='';
   chat.forEach(function(m){if(m.side!=='sys'&&!seen[m.who]){seen[m.who]=1;legend+='<span class="li"><span class="dot" style="background:'+SPAV[m.sp%6]+'"></span>'+m.who+'</span>'}});
-  var body=chat.map(function(m){
+  var body=chat.map(function(m,mi){
     if(m.side==='sys')return '<div class="msg sysmsg"><div class="bubble">'+m.text+'</div></div>';
-    return '<div class="msg m'+m.side+' sp'+(m.sp%6)+'"><div class="av" aria-hidden="true">'+m.who.charAt(0)+'</div><div class="bubble"><span class="who">'+m.who+'</span>'+m.text+'</div></div>';
+    var nw=(typeof newFrom==='number'&&mi>=newFrom)?' newmsg':'';
+    return '<div class="msg m'+m.side+' sp'+(m.sp%6)+nw+'"><div class="av" aria-hidden="true">'+m.who.charAt(0)+'</div><div class="bubble"><span class="who">'+m.who+(m.tm?'<span class="tm">'+m.tm+'</span>':'')+'</span>'+m.text+'</div></div>';
   }).join('');
   return '<div class="chat-legend" aria-label="発言者の色分け">'+legend+'</div><div class="chat" aria-label="発言のやりとり">'+body+'</div><p class="chat-note">※ 吹き出しは未校正の要旨です。数字・固有名詞には「要確認」を含みます。確定版は公式の会議録でご確認ください。</p>';
 }
@@ -455,7 +459,7 @@ function renderFlash(s){
   var now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   el('flashBox').classList.toggle('live-now',today>=new Date(2026,11,14)&&today<=new Date(2026,11,16));
   el('flashList').innerHTML=s.flash.items.map(function(it,idx){
-    return '<div class="frow'+(idx===0?'':' closed')+'"><div class="fd">'+it.d+'</div><div><div class="fhead2" role="button" tabindex="0" aria-label="開閉" onclick="this.closest(\'.frow\').classList.toggle(\'closed\')"><span class="ftag '+it.cls+'">'+it.tag+'</span><h4>'+it.t+'</h4><span class="fchev">▾</span></div><div class="fbody2"><p>'+it.p+'</p>'+renderChat(it.chat)+'</div></div></div>';
+    return '<div class="frow'+(idx===0?'':' closed')+'"><div class="fd">'+it.d+'</div><div><div class="fhead2" role="button" tabindex="0" aria-label="開閉" onclick="this.closest(\'.frow\').classList.toggle(\'closed\')"><span class="ftag '+it.cls+'">'+it.tag+'</span><h4>'+it.t+'</h4><span class="fchev">▾</span></div><div class="fbody2"><p>'+it.p+'</p>'+renderChat(it.chat,(window.FLASH_NEW||{})[idx])+'</div></div></div>';
   }).join('');
 }
 function render(){
@@ -549,6 +553,14 @@ function refreshFlash(quiet){
     var changed=JSON.stringify(f)!==JSON.stringify(s.flash);
     var d=new Date(), hm=d.getHours()+':'+('0'+d.getMinutes()).slice(-2);
     if(changed){
+      var added=0, nf={};
+      (f.items||[]).forEach(function(it,ix){
+        var oldLen=0;
+        if(s.flash&&s.flash.items&&s.flash.items[ix]&&s.flash.items[ix].chat)oldLen=s.flash.items[ix].chat.length;
+        var newLen=(it.chat||[]).length;
+        if(newLen>oldLen){ nf[ix]=oldLen; added+=newLen-oldLen; }
+      });
+      window.FLASH_NEW=nf;
       var closed={};
       var rows=document.querySelectorAll('#flashList .frow');
       for(var i=0;i<rows.length;i++){ if(rows[i].classList.contains('closed'))closed[i]=1; }
@@ -556,7 +568,8 @@ function refreshFlash(quiet){
       var rows2=document.querySelectorAll('#flashList .frow');
       for(var j=0;j<rows2.length;j++){ rows2[j].classList.toggle('closed', !!closed[j]); }
       el('barMeta').textContent='開催中の定例会：'+f.name;
-      if(msg)msg.textContent=f.closed?'速報の更新は終了しました':'更新しました（'+hm+'）';
+      if(msg)msg.textContent=f.closed?'速報の更新は終了しました':('更新しました（'+hm+'）'+(added>0?'・新しい発言が'+added+'件':''));
+      window.FLASH_NEW={};
     }else if(msg){
       msg.textContent=quiet?('自動更新中・新しい速報はありません（'+hm+'）'):('新しい速報はありません（'+hm+'）');
     }
