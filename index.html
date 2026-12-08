@@ -162,6 +162,7 @@ h2.sec::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,#eab
 #flashNavBtns.on{display:flex}
 #flashNavBtns button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--green);color:#fff;font-size:1.15rem;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.28);opacity:.94}
 #flashNavBtns button:active{transform:scale(.94)}
+.chat .msg{scroll-margin-top:84px}
 .chat .msg.gapmsg .bubble{flex:1;background:#b91c1c;color:#fff;border:2px solid #7f1d1d;border-radius:8px;text-align:center;font-weight:700;font-size:.88rem;padding:10px 12px}
 .chat .msg.sysmsg .bubble{background:var(--amber);border:1px solid var(--amber-b);border-radius:999px;font-size:.8rem;font-weight:700;padding:5px 16px;text-align:center}
 .sp0{--spbg:#fff1f2;--spbd:#f0b7c3;--spav:#be123c;--spnm:#9f1239}
@@ -327,6 +328,8 @@ footer li{margin:4px 0}
 
   <div id="flashNavBtns" aria-label="速報ページ内の移動">
     <button type="button" id="flashNavTop" title="一番上へ" aria-label="一番上へスクロール">↑</button>
+    <button type="button" id="flashNavPrev" title="前の議題へ" aria-label="前の議題へスクロール">‹</button>
+    <button type="button" id="flashNavNext" title="次の議題へ" aria-label="次の議題へスクロール">›</button>
     <button type="button" id="flashNavBottom" title="最新の発言へ" aria-label="一番下の発言へスクロール">↓</button>
   </div>
 
@@ -460,7 +463,8 @@ function renderChat(chat,newFrom){
   var body=chat.map(function(m,mi){
     if(m.side==='sys'){
       if(m.gap||m.text.indexOf('録音が欠けています')>=0)return '<div class="msg gapmsg"><div class="bubble">⚠ '+m.text+'</div></div>';
-      return '<div class="msg sysmsg"><div class="bubble">'+m.text+'</div></div>';
+      var anc=(m.agenda||(m.text.indexOf('号議案')>=0&&m.text.indexOf('終了')<0))?' agenda-anchor':'';
+      return '<div class="msg sysmsg'+anc+'"><div class="bubble">'+m.text+'</div></div>';
     }
     var nw=(typeof newFrom==='number'&&mi>=newFrom)?' newmsg':'';
     return '<div class="msg m'+m.side+' sp'+(m.sp%6)+nw+'"><div class="av" aria-hidden="true">'+m.who.charAt(0)+'</div><div class="bubble"><span class="who">'+m.who+(m.tm?'<span class="tm">'+m.tm+'</span>':'')+'</span>'+m.text+'</div></div>';
@@ -606,6 +610,16 @@ function startFlashAuto(){
 function stopFlashAuto(){ if(flashTimer){clearInterval(flashTimer); flashTimer=null;} }
 var frb=el('flashReload'); if(frb)frb.onclick=function(){refreshFlash(false)};
 var fnt=el('flashNavTop'); if(fnt)fnt.onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
+function flashAnchors(){return Array.prototype.slice.call(document.querySelectorAll('#flashList .msg.agenda-anchor'))}
+function flashNavAgenda(dir){
+  var as=flashAnchors(); if(!as.length)return;
+  var y=window.scrollY+150, target=null, i, pos;
+  if(dir>0){ for(i=0;i<as.length;i++){ pos=as[i].getBoundingClientRect().top+window.scrollY; if(pos>y+4){target=as[i];break} } }
+  else{ for(i=as.length-1;i>=0;i--){ pos=as[i].getBoundingClientRect().top+window.scrollY; if(pos<y-4){target=as[i];break} } }
+  if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+}
+var fnp=el('flashNavPrev'); if(fnp)fnp.onclick=function(){flashNavAgenda(-1)};
+var fnn=el('flashNavNext'); if(fnn)fnn.onclick=function(){flashNavAgenda(1)};
 var fnb=el('flashNavBottom'); if(fnb)fnb.onclick=function(){
   var msgs=document.querySelectorAll('#flashList .msg');
   var t=msgs.length?msgs[msgs.length-1]:el('flashBack');
