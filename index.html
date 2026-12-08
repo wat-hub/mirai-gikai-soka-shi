@@ -298,6 +298,10 @@ footer li{margin:4px 0}
   <div id="flashView" hidden>
   <h2 class="sec" id="flash" style="margin-top:10px">⚡ 速報 ― 開催中の定例会</h2>
   <p style="color:var(--sub);font-size:.92rem;margin:6px 0 0">速報だけを集めた専用ページです。一般質問の当日、議員1人分の質問・答弁が終わるごとに要旨を追加します。やりとりはチャットの吹き出しで表示し、発言者ごとに色を分けています（左＝議員・委員、右＝市側の答弁、中央の帯＝議題・進行）。同じ色が同じ発言者です。確定版の記録は、定例会ページの「議事で読む」に移ります。</p>
+  <div style="display:flex;align-items:center;gap:10px;margin:10px 0 4px">
+    <button class="flash-back" id="flashReload" type="button" style="margin:0">↻ 速報を更新</button>
+    <span id="flashReloadMsg" style="color:var(--sub);font-size:.82rem"></span>
+  </div>
   <div id="flashWrap">
   <div class="flash" id="flashBox">
     <div class="fhead"><span class="fdot"></span><b>速報</b><span id="flashSession"></span></div>
@@ -535,6 +539,21 @@ function showFlash(){
   el('barMeta').textContent=s.flash?('開催中の定例会：'+s.flash.name):'開催中の定例会の速報';
   window.scrollTo({top:0,behavior:'smooth'});
 }
+function refreshFlash(){
+  var s=flashSource(); var fk=flashKey(); if(!fk)return;
+  var msg=el('flashReloadMsg'); if(msg)msg.textContent='更新中…';
+  var closed={};
+  var rows=document.querySelectorAll('#flashList .frow');
+  for(var i=0;i<rows.length;i++){ if(rows[i].classList.contains('closed'))closed[i]=1; }
+  fetch('flash/'+fk+'.json?t='+Date.now()).then(function(r){return r.json()}).then(function(f){
+    s.flash=f; renderFlash(s);
+    var rows2=document.querySelectorAll('#flashList .frow');
+    for(var j=0;j<rows2.length;j++){ rows2[j].classList.toggle('closed', !!closed[j]); }
+    el('barMeta').textContent='開催中の定例会：'+f.name;
+    if(msg){var d=new Date(); msg.textContent='更新しました（'+d.getHours()+':'+('0'+d.getMinutes()).slice(-2)+'）';}
+  }).catch(function(){ if(msg)msg.textContent='更新できませんでした。通信状態をご確認ください。'; });
+}
+var frb=el('flashReload'); if(frb)frb.onclick=refreshFlash;
 function showBudget(){
   hideAllViews();
   el('budgetView').hidden=false;
