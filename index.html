@@ -157,6 +157,8 @@ h2.sec::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,#eab
 .chat .msg .who{display:block;font-size:.78rem;font-weight:800;color:var(--spnm,var(--green));margin-bottom:2px}
 .chat .msg.ma .who{text-align:right}
 .chat .msg.sysmsg{align-self:center;max-width:94%}
+.chat .msg.gapmsg{align-self:stretch;max-width:100%;width:100%}
+.chat .msg.gapmsg .bubble{flex:1;background:#b91c1c;color:#fff;border:2px solid #7f1d1d;border-radius:8px;text-align:center;font-weight:700;font-size:.88rem;padding:10px 12px}
 .chat .msg.sysmsg .bubble{background:var(--amber);border:1px solid var(--amber-b);border-radius:999px;font-size:.8rem;font-weight:700;padding:5px 16px;text-align:center}
 .sp0{--spbg:#fff1f2;--spbd:#f0b7c3;--spav:#be123c;--spnm:#9f1239}
 .sp1{--spbg:#ecfdf5;--spbd:#a7d8c3;--spav:#047857;--spnm:#065f46}
@@ -444,7 +446,10 @@ function renderChat(chat,newFrom){
   var seen={},legend='';
   chat.forEach(function(m){if(m.side!=='sys'&&!seen[m.who]){seen[m.who]=1;legend+='<span class="li"><span class="dot" style="background:'+SPAV[m.sp%6]+'"></span>'+m.who+'</span>'}});
   var body=chat.map(function(m,mi){
-    if(m.side==='sys')return '<div class="msg sysmsg"><div class="bubble">'+m.text+'</div></div>';
+    if(m.side==='sys'){
+      if(m.gap||m.text.indexOf('録音が欠けています')>=0)return '<div class="msg gapmsg"><div class="bubble">⚠ '+m.text+'</div></div>';
+      return '<div class="msg sysmsg"><div class="bubble">'+m.text+'</div></div>';
+    }
     var nw=(typeof newFrom==='number'&&mi>=newFrom)?' newmsg':'';
     return '<div class="msg m'+m.side+' sp'+(m.sp%6)+nw+'"><div class="av" aria-hidden="true">'+m.who.charAt(0)+'</div><div class="bubble"><span class="who">'+m.who+(m.tm?'<span class="tm">'+m.tm+'</span>':'')+'</span>'+m.text+'</div></div>';
   }).join('');
