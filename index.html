@@ -300,7 +300,7 @@ footer li{margin:4px 0}
   <p style="color:var(--sub);font-size:.92rem;margin:6px 0 0">速報だけを集めた専用ページです。一般質問の当日、議員1人分の質問・答弁が終わるごとに要旨を追加します。やりとりはチャットの吹き出しで表示し、発言者ごとに色を分けています（左＝議員・委員、右＝市側の答弁、中央の帯＝議題・進行）。同じ色が同じ発言者です。確定版の記録は、定例会ページの「議事で読む」に移ります。</p>
   <div style="display:flex;align-items:center;gap:10px;margin:10px 0 4px">
     <button class="flash-back" id="flashReload" type="button" style="margin:0">↻ 速報を更新</button>
-    <span id="flashReloadMsg" style="color:var(--sub);font-size:.82rem">開いている間は1分ごとに自動更新します</span>
+    <span id="flashReloadMsg" style="color:var(--sub);font-size:.82rem">開いている間は5分ごとに自動更新します</span>
   </div>
   <div id="flashWrap">
   <div class="flash" id="flashBox">
@@ -545,6 +545,7 @@ function refreshFlash(quiet){
   var s=flashSource(); var fk=flashKey(); if(!fk)return;
   var msg=el('flashReloadMsg'); if(msg&&!quiet)msg.textContent='更新中…';
   fetch('flash/'+fk+'.json?t='+Date.now()).then(function(r){return r.json()}).then(function(f){
+    if(f.closed){ stopFlashAuto(); if(msg)msg.textContent='速報の更新は終了しました'; }
     var changed=JSON.stringify(f)!==JSON.stringify(s.flash);
     var d=new Date(), hm=d.getHours()+':'+('0'+d.getMinutes()).slice(-2);
     if(changed){
@@ -555,7 +556,7 @@ function refreshFlash(quiet){
       var rows2=document.querySelectorAll('#flashList .frow');
       for(var j=0;j<rows2.length;j++){ rows2[j].classList.toggle('closed', !!closed[j]); }
       el('barMeta').textContent='開催中の定例会：'+f.name;
-      if(msg)msg.textContent='更新しました（'+hm+'）';
+      if(msg)msg.textContent=f.closed?'速報の更新は終了しました':'更新しました（'+hm+'）';
     }else if(msg){
       msg.textContent=quiet?('自動更新中・新しい速報はありません（'+hm+'）'):('新しい速報はありません（'+hm+'）');
     }
@@ -564,7 +565,9 @@ function refreshFlash(quiet){
 var flashTimer=null;
 function startFlashAuto(){
   stopFlashAuto();
-  flashTimer=setInterval(function(){ if(viewMode==='flash')refreshFlash(true); },60000);
+  var s=flashSource();
+  if(s.flash&&s.flash.closed){ var m=el('flashReloadMsg'); if(m)m.textContent='速報の更新は終了しました'; return; }
+  flashTimer=setInterval(function(){ if(viewMode==='flash')refreshFlash(true); },300000);
 }
 function stopFlashAuto(){ if(flashTimer){clearInterval(flashTimer); flashTimer=null;} }
 var frb=el('flashReload'); if(frb)frb.onclick=function(){refreshFlash(false)};
