@@ -318,6 +318,7 @@ footer li{margin:4px 0}
   </div>
   <p id="flashEmpty" hidden style="color:var(--sub);font-size:.92rem">この定例会の速報はまだありません。</p>
   <button class="flash-back" id="flashBack" type="button">‹ 定例会の記録（議案・一般質問）を見る</button>
+  <p style="color:var(--sub);font-size:.88rem;margin-top:14px">速報はAI文字起こしをもとにした要旨です。生の映像は<a href="https://smart.discussvision.net/smart/tenant/soka/WebView/rd/council_1.html" target="_blank" rel="noopener">草加市議会 インターネット中継 →</a>で見られます。</p>
   </div>
 
   <div id="sessionView">
@@ -366,6 +367,7 @@ footer li{margin:4px 0}
   </div><!-- /sessionView -->
 
   <footer>
+    <div id="footerSources">
     <p><b>出典（草加市・草加市議会の公式資料）</b></p>
     <ul>
       <li><a href="http://www.soka-shigikai.jp/g07_giketsu.asp" target="_blank" rel="noopener">草加市議会 議案一覧 →</a> ― 令和8年12月定例会の議案（第67号〜第103号）</li>
@@ -396,6 +398,7 @@ footer li{margin:4px 0}
       <li><a href="https://www.city.soka.saitama.jp/kohosoka/r05/23050530/2305sigi_08.pdf" target="_blank" rel="noopener">そうか市議会だより No.249 審議結果（公式PDF）→</a> ― 令和5年2月定例会の審議結果・賛否表</li>
     </ul>
     <p>賛否の個人名は、議会だよりの賛否表（議員名の列順）に基づく判読を含みます。令和8年9月定例会については、議会公式の議案一覧と議会だよりNo.263で議案ごとの結果を確認しています。令和7年9月定例会については、議会公式の議案（第58号〜第79号）と議会だよりNo.259の賛否表・委員会審査結果表で議案ごとの結果を確認しています。正確な賛否は公式資料でご確認ください。このページは個人が公式資料をもとに作成した非公式のまとめです。</p>
+    </div>
     <p><a href="https://github.com/wat-hub/mirai-gikai-soka-shi" target="_blank" rel="noopener">このサイトのソースコード</a></p>
     <p>みえるみらい＠草加市 ― 草加市議会の議事を、市民の言葉で読むページ</p>
   </footer>
@@ -500,6 +503,7 @@ el('search').addEventListener('input',renderBills);
 var lastSession='dec8';
 function hideAllViews(){
   stopFlashAuto();
+  var fs=el('footerSources'); if(fs)fs.style.display='';
   el('budgetView').hidden=true;
   el('themeView').hidden=true;
   el('sessionView').hidden=true;
@@ -535,6 +539,7 @@ function showFlash(){
   hideAllViews();
   el('flashView').hidden=false;
   var toc=document.querySelector('nav.toc'); if(toc)toc.style.display='none';
+  var fs=el('footerSources'); if(fs)fs.style.display='none';
   var s=flashSource();
   var fk=flashKey();
   if(fk&&!s.flash&&!s._flashLoading){
