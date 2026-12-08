@@ -158,6 +158,10 @@ h2.sec::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,#eab
 .chat .msg.ma .who{text-align:right}
 .chat .msg.sysmsg{align-self:center;max-width:94%}
 .chat .msg.gapmsg{align-self:stretch;max-width:100%;width:100%}
+#flashNavBtns{position:fixed;right:14px;bottom:14px;z-index:60;display:none;flex-direction:column;gap:8px}
+#flashNavBtns.on{display:flex}
+#flashNavBtns button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--green);color:#fff;font-size:1.15rem;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.28);opacity:.94}
+#flashNavBtns button:active{transform:scale(.94)}
 .chat .msg.gapmsg .bubble{flex:1;background:#b91c1c;color:#fff;border:2px solid #7f1d1d;border-radius:8px;text-align:center;font-weight:700;font-size:.88rem;padding:10px 12px}
 .chat .msg.sysmsg .bubble{background:var(--amber);border:1px solid var(--amber-b);border-radius:999px;font-size:.8rem;font-weight:700;padding:5px 16px;text-align:center}
 .sp0{--spbg:#fff1f2;--spbd:#f0b7c3;--spav:#be123c;--spnm:#9f1239}
@@ -319,6 +323,11 @@ footer li{margin:4px 0}
   <p id="flashEmpty" hidden style="color:var(--sub);font-size:.92rem">この定例会の速報はまだありません。</p>
   <button class="flash-back" id="flashBack" type="button">‹ 定例会の記録（議案・一般質問）を見る</button>
   <p style="color:var(--sub);font-size:.88rem;margin-top:14px">速報はAI文字起こしをもとにした要旨です。生の映像は<a href="https://smart.discussvision.net/smart/tenant/soka/WebView/rd/council_1.html" target="_blank" rel="noopener">草加市議会 インターネット中継 →</a>で見られます。</p>
+  </div>
+
+  <div id="flashNavBtns" aria-label="速報ページ内の移動">
+    <button type="button" id="flashNavTop" title="一番上へ" aria-label="一番上へスクロール">↑</button>
+    <button type="button" id="flashNavBottom" title="最新の発言へ" aria-label="一番下の発言へスクロール">↓</button>
   </div>
 
   <div id="sessionView">
@@ -504,6 +513,7 @@ var lastSession='dec8';
 function hideAllViews(){
   stopFlashAuto();
   var fs=el('footerSources'); if(fs)fs.style.display='';
+  var nb=el('flashNavBtns'); if(nb)nb.classList.remove('on');
   el('budgetView').hidden=true;
   el('themeView').hidden=true;
   el('sessionView').hidden=true;
@@ -540,6 +550,7 @@ function showFlash(){
   el('flashView').hidden=false;
   var toc=document.querySelector('nav.toc'); if(toc)toc.style.display='none';
   var fs=el('footerSources'); if(fs)fs.style.display='none';
+  var nb=el('flashNavBtns'); if(nb)nb.classList.add('on');
   var s=flashSource();
   var fk=flashKey();
   if(fk&&!s.flash&&!s._flashLoading){
@@ -594,6 +605,12 @@ function startFlashAuto(){
 }
 function stopFlashAuto(){ if(flashTimer){clearInterval(flashTimer); flashTimer=null;} }
 var frb=el('flashReload'); if(frb)frb.onclick=function(){refreshFlash(false)};
+var fnt=el('flashNavTop'); if(fnt)fnt.onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
+var fnb=el('flashNavBottom'); if(fnb)fnb.onclick=function(){
+  var msgs=document.querySelectorAll('#flashList .msg');
+  var t=msgs.length?msgs[msgs.length-1]:el('flashBack');
+  if(t)t.scrollIntoView({behavior:'smooth',block:'end'});
+};
 function showBudget(){
   hideAllViews();
   el('budgetView').hidden=false;
