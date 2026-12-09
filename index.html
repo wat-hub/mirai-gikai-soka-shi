@@ -119,6 +119,17 @@ nav.toc a{background:var(--green-l);color:var(--ink);text-decoration:none;border
 .flash .frow.closed .fchev{transform:rotate(-90deg)}
 .flash .frow.closed .fbody2{display:none}
 .flash .frow p{margin:2px 0 0;font-size:.9rem;color:var(--sub)}
+.flash-cols{display:grid;grid-template-columns:172px 1fr;gap:16px;align-items:start}
+#flashDays{position:sticky;top:84px;display:flex;flex-direction:column;gap:6px}
+.fdaybtn{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;cursor:pointer;color:inherit;font:inherit}
+.fdaybtn .fd1{font-weight:800;font-size:.88rem;display:block;color:#b91c1c}
+@media(prefers-color-scheme:dark){.fdaybtn .fd1{color:#fca5a5}}
+.fdaybtn .fd2{font-size:.76rem;color:var(--sub);display:block;margin-top:2px;line-height:1.45}
+.fdaybtn.on{border:1.5px solid #b91c1c;background:rgba(185,28,28,.07)}
+.flash .frow{display:block;padding:0;border-top:none}
+.flash .frow.off{display:none}
+.flash{scroll-margin-top:70px}
+@media(max-width:640px){.flash-cols{grid-template-columns:1fr}#flashDays{position:static;flex-direction:row;overflow-x:auto;padding-bottom:6px}.fdaybtn{flex:0 0 auto;max-width:200px}}
 .flash .ftag{display:inline-block;font-size:.72rem;font-weight:700;border-radius:999px;padding:1px 10px;margin-right:8px;vertical-align:.15em;background:var(--green-l);color:var(--green)}
 .flash .ftag.soon{background:var(--amber);color:#92400e;border:1px solid var(--amber-b)}
 @media(prefers-color-scheme:dark){.flash .ftag{color:#8fd79f}.flash .ftag.soon{color:#fcd34d}}
@@ -317,7 +328,10 @@ footer li{margin:4px 0}
     <div class="fhead"><span class="fdot"></span><b>速報</b><span id="flashSession"></span></div>
     <div class="fbody">
       <p class="fstatus" id="flashStatus"></p>
+      <div class="flash-cols">
+      <nav id="flashDays" aria-label="速報の日付一覧"></nav>
       <div id="flashList"></div>
+      </div>
     </div>
   </div>
   </div>
@@ -479,10 +493,20 @@ function renderFlash(s){
   el('flashStatus').textContent=flashStatusText();
   var now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   el('flashBox').classList.toggle('live-now',today>=new Date(2026,11,14)&&today<=new Date(2026,11,16));
-  el('flashList').innerHTML=s.flash.items.map(function(it,idx){
-    return '<div class="frow'+(idx===0?'':' closed')+'"><div class="fd">'+it.d+'</div><div><div class="fhead2" role="button" tabindex="0" aria-label="開閉" onclick="this.closest(\'.frow\').classList.toggle(\'closed\')"><span class="ftag '+it.cls+'">'+it.tag+'</span><h4>'+it.t+'</h4><span class="fchev">▾</span></div><div class="fbody2"><p>'+it.p+'</p>'+renderChat(it.chat,(window.FLASH_NEW||{})[idx])+'</div></div></div>';
+  var items=s.flash.items||[];
+  var selIdx=0;
+  for(var i=0;i<items.length;i++){ if(items[i].d===flashDaySel){selIdx=i;break} }
+  if(items.length)flashDaySel=items[selIdx].d;
+  el('flashDays').innerHTML=items.map(function(it,idx){
+    return '<button type="button" class="fdaybtn'+(idx===selIdx?' on':'')+'" data-d="'+it.d+'"><span class="fd1">'+it.d+'</span><span class="fd2">'+it.t+'</span></button>';
   }).join('');
+  el('flashList').innerHTML=items.map(function(it,idx){
+    return '<div class="frow'+(idx===selIdx?'':' off')+'"><div><div class="fhead2"><span class="ftag '+it.cls+'">'+it.tag+'</span><h4>'+it.t+'</h4></div><div class="fbody2"><p>'+it.p+'</p>'+renderChat(it.chat,(window.FLASH_NEW||{})[idx])+'</div></div></div>';
+  }).join('');
+  var btns=el('flashDays').querySelectorAll('.fdaybtn');
+  for(var b=0;b<btns.length;b++){ btns[b].onclick=function(){ flashDaySel=this.getAttribute('data-d'); renderFlash(flashSource()); el('flashBox').scrollIntoView({behavior:'smooth',block:'start'}); }; }
 }
+var flashDaySel=null;
 function render(){
   var s=SESSIONS[cur];
   el('barTitle').textContent=s.title; el('barMeta').textContent=s.meta;
@@ -586,12 +610,7 @@ function refreshFlash(quiet){
         if(newLen>oldLen){ nf[ix]=oldLen; added+=newLen-oldLen; }
       });
       window.FLASH_NEW=nf;
-      var closed={};
-      var rows=document.querySelectorAll('#flashList .frow');
-      for(var i=0;i<rows.length;i++){ if(rows[i].classList.contains('closed'))closed[i]=1; }
       s.flash=f; renderFlash(s);
-      var rows2=document.querySelectorAll('#flashList .frow');
-      for(var j=0;j<rows2.length;j++){ rows2[j].classList.toggle('closed', !!closed[j]); }
       el('barMeta').textContent='開催中の定例会：'+f.name;
       if(msg)msg.textContent=f.closed?'速報の更新は終了しました':('更新しました（'+hm+'）'+(added>0?'・新しい発言が'+added+'件':''));
       window.FLASH_NEW={};
@@ -610,7 +629,7 @@ function startFlashAuto(){
 function stopFlashAuto(){ if(flashTimer){clearInterval(flashTimer); flashTimer=null;} }
 var frb=el('flashReload'); if(frb)frb.onclick=function(){refreshFlash(false)};
 var fnt=el('flashNavTop'); if(fnt)fnt.onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
-function flashAnchors(){return Array.prototype.slice.call(document.querySelectorAll('#flashList .msg.agenda-anchor')).filter(function(m){return !m.closest('.frow.closed')})}
+function flashAnchors(){return Array.prototype.slice.call(document.querySelectorAll('#flashList .msg.agenda-anchor')).filter(function(m){return !m.closest('.frow.off')})}
 function flashNavAgenda(dir){
   var as=flashAnchors(); if(!as.length)return;
   var y=window.scrollY+150, target=null, i, pos;
@@ -622,7 +641,7 @@ var fnp=el('flashNavPrev'); if(fnp)fnp.onclick=function(){flashNavAgenda(-1)};
 var fnn=el('flashNavNext'); if(fnn)fnn.onclick=function(){flashNavAgenda(1)};
 var fnb=el('flashNavBottom'); if(fnb)fnb.onclick=function(){
   var msgs=document.querySelectorAll('#flashList .msg'), t=null, i;
-  for(i=msgs.length-1;i>=0;i--){ if(!msgs[i].closest('.frow.closed')){t=msgs[i];break} }
+  for(i=msgs.length-1;i>=0;i--){ if(!msgs[i].closest('.frow.off')){t=msgs[i];break} }
   if(!t)t=el('flashBack');
   if(t)t.scrollIntoView({behavior:'smooth',block:'end'});
 };
