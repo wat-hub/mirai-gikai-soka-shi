@@ -129,7 +129,10 @@ nav.toc a{background:var(--green-l);color:var(--ink);text-decoration:none;border
 .flash .frow{display:block;padding:0;border-top:none}
 .flash .frow.off{display:none}
 .flash{scroll-margin-top:70px}
-@media(max-width:640px){.flash-cols{grid-template-columns:1fr}#flashDays{position:static;flex-direction:row;overflow-x:auto;padding-bottom:6px}.fdaybtn{flex:0 0 auto;max-width:200px}}
+.fday-sub{display:flex;flex-direction:column;gap:2px;margin:4px 0 8px 12px}
+.fsub{text-align:left;background:none;border:none;border-left:2px solid var(--line);padding:4px 8px;font:inherit;font-size:.78rem;color:var(--sub);cursor:pointer;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fsub:hover{color:inherit;border-left-color:#b91c1c}
+@media(max-width:640px){.flash-cols{grid-template-columns:1fr}#flashDays{position:static;flex-direction:row;flex-wrap:wrap;overflow-x:visible;padding-bottom:6px}.fdaybtn{flex:0 0 auto;max-width:200px}.fday-wrap{display:contents}.fday-sub{order:5;flex:0 0 100%;flex-direction:row;overflow-x:auto;margin:4px 0 0}.fsub{flex:0 0 auto;border-left:none;border-bottom:2px solid var(--line);white-space:nowrap;-webkit-line-clamp:1}}
 .flash .ftag{display:inline-block;font-size:.72rem;font-weight:700;border-radius:999px;padding:1px 10px;margin-right:8px;vertical-align:.15em;background:var(--green-l);color:var(--green)}
 .flash .ftag.soon{background:var(--amber);color:#92400e;border:1px solid var(--amber-b)}
 @media(prefers-color-scheme:dark){.flash .ftag{color:#8fd79f}.flash .ftag.soon{color:#fcd34d}}
@@ -498,13 +501,29 @@ function renderFlash(s){
   for(var i=0;i<items.length;i++){ if(items[i].d===flashDaySel){selIdx=i;break} }
   if(items.length)flashDaySel=items[selIdx].d;
   el('flashDays').innerHTML=items.map(function(it,idx){
-    return '<button type="button" class="fdaybtn'+(idx===selIdx?' on':'')+'" data-d="'+it.d+'"><span class="fd1">'+it.d+'</span><span class="fd2">'+it.t+'</span></button>';
+    var h='<div class="fday-wrap"><button type="button" class="fdaybtn'+(idx===selIdx?' on':'')+'" data-d="'+it.d+'"><span class="fd1">'+it.d+'</span><span class="fd2">'+it.t+'</span></button>';
+    if(idx===selIdx){
+      var ag=flashAgendas(it);
+      if(ag.length)h+='<div class="fday-sub">'+ag.map(function(t,n){return '<button type="button" class="fsub" data-a="'+n+'">'+t+'</button>'}).join('')+'</div>';
+    }
+    return h+'</div>';
   }).join('');
   el('flashList').innerHTML=items.map(function(it,idx){
     return '<div class="frow'+(idx===selIdx?'':' off')+'"><div><div class="fhead2"><span class="ftag '+it.cls+'">'+it.tag+'</span><h4>'+it.t+'</h4></div><div class="fbody2"><p>'+it.p+'</p>'+renderChat(it.chat,(window.FLASH_NEW||{})[idx])+'</div></div></div>';
   }).join('');
   var btns=el('flashDays').querySelectorAll('.fdaybtn');
   for(var b=0;b<btns.length;b++){ btns[b].onclick=function(){ flashDaySel=this.getAttribute('data-d'); renderFlash(flashSource()); el('flashBox').scrollIntoView({behavior:'smooth',block:'start'}); }; }
+  var subs=el('flashDays').querySelectorAll('.fsub');
+  for(var s2=0;s2<subs.length;s2++){ subs[s2].onclick=function(){ var n=+this.getAttribute('data-a'); var as=flashAnchors(); if(as[n])as[n].scrollIntoView({behavior:'smooth',block:'start'}); }; }
+}
+function flashAgendas(it){
+  var out=[];
+  (it.chat||[]).forEach(function(m){
+    if(m.side!=='sys')return;
+    if(m.gap||m.text.indexOf('録音が欠けています')>=0)return;
+    if(m.agenda||(m.text.indexOf('号議案')>=0&&m.text.indexOf('終了')<0))out.push(m.text.split('―')[0].replace(/\s+$/,''));
+  });
+  return out;
 }
 var flashDaySel=null;
 function render(){
