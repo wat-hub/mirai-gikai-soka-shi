@@ -504,7 +504,7 @@ function renderFlash(s){
     var h='<div class="fday-wrap"><button type="button" class="fdaybtn'+(idx===selIdx?' on':'')+'" data-d="'+it.d+'"><span class="fd1">'+it.d+'</span><span class="fd2">'+it.t+'</span></button>';
     if(idx===selIdx){
       var ag=flashAgendas(it);
-      if(ag.length)h+='<div class="fday-sub">'+ag.map(function(t,n){return '<button type="button" class="fsub" data-a="'+n+'">'+t+'</button>'}).join('')+'</div>';
+      if(ag.length)h+='<div class="fday-sub">'+ag.map(function(a,n){return '<button type="button" class="fsub" data-a="'+n+'" title="'+a.full.replace(/"/g,'&quot;')+'">'+a.icon+' '+a.label+'</button>'}).join('')+'</div>';
     }
     return h+'</div>';
   }).join('');
@@ -517,13 +517,50 @@ function renderFlash(s){
   for(var s2=0;s2<subs.length;s2++){ subs[s2].onclick=function(){ var n=+this.getAttribute('data-a'); var as=flashAnchors(); if(as[n])as[n].scrollIntoView({behavior:'smooth',block:'start'}); }; }
 }
 function flashAgendas(it){
-  var out=[];
+  var out=[], byNum={};
   (it.chat||[]).forEach(function(m){
     if(m.side!=='sys')return;
     if(m.gap||m.text.indexOf('録音が欠けています')>=0)return;
-    if(m.agenda||(m.text.indexOf('号議案')>=0&&m.text.indexOf('終了')<0))out.push(m.text.split('―')[0].replace(/\s+$/,''));
+    if(!(m.agenda||(m.text.indexOf('号議案')>=0&&m.text.indexOf('終了')<0)))return;
+    out.push(flashShortLabel(m,byNum));
   });
   return out;
+}
+function flashShortLabel(m,byNum){
+  var text=m.text, head=text.split('―')[0].replace(/\s+$/,''), tail=(text.split('―')[1]||'');
+  var phase='';
+  if(tail.indexOf('債務負担行為')>=0)phase='・債務負担';
+  else if(tail.indexOf('歳入')>=0)phase='・歳入';
+  else if(tail.indexOf('歳出')>=0)phase='・歳出';
+  else if(tail.indexOf('続き')>=0)phase='・続き';
+  else if(tail.indexOf('再開')>=0)phase='・再開後';
+  else if(tail.indexOf('質疑')>=0&&tail.indexOf('説明と質疑')<0)phase='・質疑';
+  else if(tail.indexOf('説明')>=0&&tail.indexOf('質疑')<0)phase='・説明';
+  var mm=head.match(/第(\d+)号議案\s*(.*)/);
+  if(!mm)return {icon:(head.indexOf('採決')>=0?'🗳':'📋'),label:head.replace(/（.*?）/g,''),full:text};
+  var n=mm[1]+'号', rest=mm[2]||'', res=null;
+  if(rest===''){
+    if(byNum[mm[1]])res={icon:byNum[mm[1]].icon,label:byNum[mm[1]].label+phase,full:text};
+    else{ var t2=tail.replace(/（.*?）/g,'').replace(/へ。$/,'').replace(/。$/,'').replace(/に対する質疑$/,'の質疑'); res={icon:(t2.indexOf('債務負担')>=0||t2.indexOf('歳')>=0?'💰':'📋'),label:n+' '+t2,full:text}; }
+  }else if(rest.indexOf('指定管理者')>=0){
+    var f=(rest.match(/（(.+?)）/)||[])[1]||rest;
+    res={icon:'🏢',label:n+' '+f.replace(/^草加市立/,'').replace(/^草加市/,'')+phase,full:text};
+  }else if(rest.indexOf('補正予算')>=0){
+    var base=rest.replace(/令和\d+年度/g,'').replace(/（第\d+号）/g,'').replace(/補正予算/g,'').replace(/^草加市立病院/,'市立病院').replace(/^草加市/,'');
+    res={icon:(base.indexOf('病院')>=0?'🏥':'💰'),label:n+' '+base+'補正'+phase,full:text};
+  }else if(rest.indexOf('条例')>=0){
+    var nm=rest.split('条例')[0].replace(/^草加市/,'').replace(/の設備及び運営に関する基準を定める$/,'').replace(/に関する$/,'').replace(/等に関する$/,'等');
+    if(nm.indexOf('及び')>=0&&nm.length>12)nm=nm.split('及び')[0];
+    res={icon:'📜',label:n+' '+nm+'条例'+phase,full:text};
+  }else if(rest.indexOf('工事請負契約')>=0){
+    res={icon:'🔨',label:n+' '+rest.split('工事請負契約')[0].replace(/^草加市/,'')+'工事'+phase,full:text};
+  }else if(rest.indexOf('総合事務組合')>=0){
+    res={icon:'🤝',label:n+' 総合事務組合・規約変更',full:text};
+  }else{
+    res={icon:'📋',label:n+' '+rest.replace(/について$/,'')+phase,full:text};
+  }
+  if(rest)byNum[mm[1]]={icon:res.icon,label:res.label.replace(/・(歳入|歳出|質疑|説明|続き|再開後|債務負担)$/,'')};
+  return res;
 }
 var flashDaySel=null;
 function render(){
