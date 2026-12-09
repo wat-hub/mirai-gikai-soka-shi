@@ -455,7 +455,7 @@ function el(id){return document.getElementById(id)}
 function flashStatusText(){
   var now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   var start=new Date(2026,11,14), end=new Date(2026,11,16), close=new Date(2026,11,21);
-  if(today<start)return '一般質問は12月14日（月）から16日（水）です。速報は初日の質問が終わり次第、ここに載ります。';
+  if(today<start)return '';
   if(today<=end)return '一般質問の期間中です。終わった議員から順に、要旨の速報をここへ追加しています。';
   if(today<=close)return '一般質問は終了しました。速報の要旨はここに残し、確定版は会議録の公開後に「議事で読む」へ移します。';
   return 'この定例会は閉会しました。速報は記録として残しています。確定版の問答は「議事で読む」をご覧ください。';
