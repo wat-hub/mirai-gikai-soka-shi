@@ -490,6 +490,15 @@ function renderChat(chat,newFrom){
   }).join('');
   return '<div class="chat-legend" aria-label="発言者の色分け">'+legend+'</div><div class="chat" aria-label="発言のやりとり">'+body+'</div><p class="chat-note">※ 吹き出しは未校正の要旨です。数字・固有名詞には「要確認」を含みます。確定版は公式の会議録でご確認ください。</p>';
 }
+// 速報の各日から当日の動画（DiscussVision）への直接リンク。令和8年12月定例会（council_id=102）分。
+// 次の定例会では council_id と日付対応を差し替えること。
+var FLASH_VIDEO={
+ '12月11日':'https://smart.discussvision.net/smart/tenant/soka/WebView/rd/speech.html?year=2026&council_id=102&schedule_id=6&playlist_id=1&speaker_id=0',
+ '12月14日':'https://smart.discussvision.net/smart/tenant/soka/WebView/rd/schedule.html?year=2026&council_id=102&schedule_id=7',
+ '12月15日':'https://smart.discussvision.net/smart/tenant/soka/WebView/rd/schedule.html?year=2026&council_id=102&schedule_id=8',
+ '12月16日':'https://smart.discussvision.net/smart/tenant/soka/WebView/rd/schedule.html?year=2026&council_id=102&schedule_id=9',
+ '12月21日':'https://smart.discussvision.net/smart/tenant/soka/WebView/rd/speech.html?year=2026&council_id=102&schedule_id=10&playlist_id=1&speaker_id=0'
+};
 function renderFlash(s){
   var wrap=el('flashWrap');
   if(!s.flash){wrap.style.display='none';el('flashEmpty').hidden=false;return}
@@ -511,7 +520,8 @@ function renderFlash(s){
     return h+'</div>';
   }).join('');
   el('flashList').innerHTML=items.map(function(it,idx){
-    return '<div class="frow'+(idx===selIdx?'':' off')+'"><div><div class="fhead2"><span class="ftag '+it.cls+'">'+it.tag+'</span><h4>'+it.t+'</h4></div><div class="fbody2"><p>'+it.p+'</p>'+(it.video?'<p class="fvideo"><a href="'+it.video+'" target="_blank" rel="noopener">▶ 中継・録画を見る</a></p>':'')+renderChat(it.chat,(window.FLASH_NEW||{})[idx])+'</div></div></div>';
+    var vurl=FLASH_VIDEO[it.d]||it.video;
+    return '<div class="frow'+(idx===selIdx?'':' off')+'"><div><div class="fhead2"><span class="ftag '+it.cls+'">'+it.tag+'</span><h4>'+it.t+'</h4></div><div class="fbody2"><p>'+it.p+'</p>'+(vurl?'<p class="fvideo"><a href="'+vurl+'" target="_blank" rel="noopener">▶ 中継・録画を見る</a></p>':'')+renderChat(it.chat,(window.FLASH_NEW||{})[idx])+'</div></div></div>';
   }).join('');
   var btns=el('flashDays').querySelectorAll('.fdaybtn');
   for(var b=0;b<btns.length;b++){ btns[b].onclick=function(){ flashDaySel=this.getAttribute('data-d'); renderFlash(flashSource()); el('flashBox').scrollIntoView({behavior:'smooth',block:'start'}); }; }
