@@ -107,6 +107,8 @@ nav.toc a{background:var(--green-l);color:var(--ink);text-decoration:none;border
 .flash .fbody{padding:14px 18px 6px}
 .flash .fstatus{font-weight:700;font-size:.95rem;margin:0 0 6px}
 .flash .flead{font-size:.88rem;color:var(--sub);margin:0 0 4px}
+.flash .fvideo{margin:2px 0 8px;font-size:.9rem}
+.flash .fvideo a{font-weight:700}
 .flash .frow{display:grid;grid-template-columns:118px 1fr;gap:14px;padding:12px 0;border-top:1px dashed var(--line)}
 .flash .frow .fd{font-weight:800;color:#b91c1c;font-size:.9rem;line-height:1.5}
 @media(prefers-color-scheme:dark){.flash .frow .fd{color:#fca5a5}}
@@ -509,7 +511,7 @@ function renderFlash(s){
     return h+'</div>';
   }).join('');
   el('flashList').innerHTML=items.map(function(it,idx){
-    return '<div class="frow'+(idx===selIdx?'':' off')+'"><div><div class="fhead2"><span class="ftag '+it.cls+'">'+it.tag+'</span><h4>'+it.t+'</h4></div><div class="fbody2"><p>'+it.p+'</p>'+renderChat(it.chat,(window.FLASH_NEW||{})[idx])+'</div></div></div>';
+    return '<div class="frow'+(idx===selIdx?'':' off')+'"><div><div class="fhead2"><span class="ftag '+it.cls+'">'+it.tag+'</span><h4>'+it.t+'</h4></div><div class="fbody2"><p>'+it.p+'</p>'+(it.video?'<p class="fvideo"><a href="'+it.video+'" target="_blank" rel="noopener">▶ 中継・録画を見る</a></p>':'')+renderChat(it.chat,(window.FLASH_NEW||{})[idx])+'</div></div></div>';
   }).join('');
   var btns=el('flashDays').querySelectorAll('.fdaybtn');
   for(var b=0;b<btns.length;b++){ btns[b].onclick=function(){ flashDaySel=this.getAttribute('data-d'); renderFlash(flashSource()); el('flashBox').scrollIntoView({behavior:'smooth',block:'start'}); }; }
