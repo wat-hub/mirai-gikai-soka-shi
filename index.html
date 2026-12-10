@@ -892,5 +892,19 @@ updateLiveStatus();
 updateFlashTab();
 render();
 </script>
+<script>
+// 旧muse.ai共有リンクからの到達カウント（アクセスのたびに数を1増やすだけの簡素な仕組み）。
+// muse.ai側の共有ページには外部へのリクエストが置けないため、移転先のこのページで数える。
+// リファラが muse.ai の場合だけ、無料カウンタAbacusへ1回リクエストする。
+// 旧リンクを開いただけで移転先へ来なかった分は数えられない。画面には何も表示されない。
+(function(){
+  try{
+    if(document.referrer && document.referrer.indexOf('muse.ai') !== -1){
+      var b = new Image();
+      b.src = 'https://abacus.jasoncameron.dev/hit/mirai-gikai-soka-shi/old-link-arrivals';
+    }
+  }catch(e){}
+})();
+</script>
 </body>
 </html>
