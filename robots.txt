@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mirai-gikai-soka-shi.vercel.app/sitemap.xml
